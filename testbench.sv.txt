@@ -1,0 +1,100 @@
+module tb;
+
+    reg clk;
+    reg reset;
+    reg entry_request;
+    reg exit_request;
+
+    wire [2:0] available_count;
+    wire entry_grant;
+    wire [1:0] assigned_slot;
+
+    parking_controller uut (
+        .clk(clk),
+        .reset(reset),
+        .entry_request(entry_request),
+        .exit_request(exit_request),
+        .available_count(available_count),
+        .entry_grant(entry_grant),
+        .assigned_slot(assigned_slot)
+    );
+
+    // 10 ns clock
+    initial begin
+        clk = 0;
+        forever #5 clk = ~clk;
+    end
+
+    initial begin
+
+        $dumpfile("wave.vcd");
+        $dumpvars(0, tb);
+
+        reset = 1;
+        entry_request = 0;
+        exit_request = 0;
+
+        #12;
+        reset = 0;
+
+        // ENTRY 1
+        @(negedge clk);
+        entry_request = 1;
+
+        @(negedge clk);
+        entry_request = 0;
+
+        #2;
+        $display("ENTRY 1: Grant=%b Assigned=%b Available=%d",
+                 entry_grant, assigned_slot, available_count);
+
+        // ENTRY 2
+        @(negedge clk);
+        entry_request = 1;
+
+        @(negedge clk);
+        entry_request = 0;
+
+        #2;
+        $display("ENTRY 2: Grant=%b Assigned=%b Available=%d",
+                 entry_grant, assigned_slot, available_count);
+
+        // ENTRY 3
+        @(negedge clk);
+        entry_request = 1;
+
+        @(negedge clk);
+        entry_request = 0;
+
+        #2;
+        $display("ENTRY 3: Grant=%b Assigned=%b Available=%d",
+                 entry_grant, assigned_slot, available_count);
+
+        // EXIT
+        @(negedge clk);
+        exit_request = 1;
+
+        @(negedge clk);
+        exit_request = 0;
+
+        #2;
+        $display("EXIT: Available=%d", available_count);
+
+        // ENTRY AFTER EXIT
+        @(negedge clk);
+        entry_request = 1;
+
+        @(negedge clk);
+        entry_request = 0;
+
+        #2;
+        $display("ENTRY AFTER EXIT: Grant=%b Assigned=%b Available=%d",
+                 entry_grant, assigned_slot, available_count);
+
+        #10;
+
+        $finish;
+
+    end
+
+endmodule

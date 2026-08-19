@@ -1,0 +1,95 @@
+module parking_controller(
+    input clk,
+    input reset,
+    input entry_request,
+    input exit_request,
+
+    output reg [2:0] available_count,
+    output reg entry_grant,
+    output reg [1:0] assigned_slot
+);
+
+reg [3:0] slot_reg;
+
+always @(posedge clk or posedge reset) begin
+
+    if (reset) begin
+        slot_reg        <= 4'b0000;
+        available_count <= 3'd4;
+        entry_grant     <= 1'b0;
+        assigned_slot   <= 2'b00;
+    end
+
+    else begin
+
+        // Entry request
+        if (entry_request) begin
+
+            // S1 available
+            if (!slot_reg[0]) begin
+                slot_reg[0]      <= 1'b1;
+                assigned_slot    <= 2'b00;
+                entry_grant      <= 1'b1;
+            end
+
+            // S2 available
+            else if (!slot_reg[1]) begin
+                slot_reg[1]      <= 1'b1;
+                assigned_slot    <= 2'b01;
+                entry_grant      <= 1'b1;
+            end
+
+            // S3 available
+            else if (!slot_reg[2]) begin
+                slot_reg[2]      <= 1'b1;
+                assigned_slot    <= 2'b10;
+                entry_grant      <= 1'b1;
+            end
+
+            // S4 available
+            else if (!slot_reg[3]) begin
+                slot_reg[3]      <= 1'b1;
+                assigned_slot    <= 2'b11;
+                entry_grant      <= 1'b1;
+            end
+
+            // Parking full
+            else begin
+                entry_grant <= 1'b0;
+            end
+        end
+
+        // Exit request
+        else if (exit_request) begin
+
+            if (slot_reg[0])
+                slot_reg[0] <= 1'b0;
+
+            else if (slot_reg[1])
+                slot_reg[1] <= 1'b0;
+
+            else if (slot_reg[2])
+                slot_reg[2] <= 1'b0;
+
+            else if (slot_reg[3])
+                slot_reg[3] <= 1'b0;
+
+            entry_grant <= 1'b0;
+        end
+
+        else begin
+            entry_grant <= 1'b0;
+        end
+
+        // Calculate available slots
+        available_count <=
+            (!slot_reg[0]) +
+            (!slot_reg[1]) +
+            (!slot_reg[2]) +
+            (!slot_reg[3]);
+
+    end
+
+end
+
+endmodule
